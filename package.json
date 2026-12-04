@@ -4,7 +4,7 @@
   "main": "build/mathquill.js",
   "private": true,
   "devDependencies": {
-    "pjs": "3.x",
+    "pjs": "5.x",
     "mocha": "*",
     "uglify-js": "2.x",
     "less": "^4.9.1"
