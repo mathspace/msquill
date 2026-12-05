@@ -21,7 +21,7 @@ function prayDirection(dir) {
 /**
  * Tiny extension of jQuery adding directionalized DOM manipulation methods.
  *
- * Funny how Pjs v3 almost just works with `jQuery.fn.init`.
+ * Pjs extends `jQuery.fn.init` with a small constructor adaptation below.
  *
  * jQuery features that don't work on $:
  *   - jQuery.*, like jQuery.ajax, obviously (Pjs doesn't and shouldn't
@@ -49,6 +49,12 @@ function prayDirection(dir) {
  * `this.constructor.find` or anything like that, always doing `jQuery.find`.
  */
 var $ = P(jQuery, function(_) {
+  // jQuery's pushStack calls this.constructor(). Pjs 5 otherwise reuses
+  // the current receiver, mutating the original collection instead of making
+  // a fresh one for operations such as children(), find(), and eq().
+  _.constructor = function() {
+    return $.apply(null, arguments);
+  };
   _.insDirOf = function(dir, el) {
     return dir === L ?
       this.insertBefore(el.first()) : this.insertAfter(el.last());

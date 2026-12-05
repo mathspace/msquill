@@ -1,4 +1,16 @@
 suite('tree', function() {
+  test('jQuery traversal creates independent collections', function() {
+    var root = $('<div><span class="child">a</span><span>b</span></div>');
+    var children = root.children();
+    assert.ok(root !== children, 'children creates a new collection');
+    assert.equal(root.length, 1, 'root collection remains unchanged');
+    assert.equal(children.length, 2, 'children includes both spans');
+    assert.equal(root.find('.child').length, 1, 'find returns the match');
+    assert.equal(children.eq(0).length, 1, 'eq returns one element');
+    assert.equal(children.length, 2, 'eq leaves the source unchanged');
+    assert.ok(typeof children.insDirOf === 'function', 'subclass methods remain');
+  });
+
   suite('adopt', function() {
     function assertTwoChildren(parent, one, two) {
       assert.equal(one.parent, parent, 'one.parent is set');
