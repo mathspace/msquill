@@ -146,8 +146,11 @@ var TextBlock = P(Node, function(_, super_) {
     else if (cursor.anticursor.parent === this) {
       // mouse-selecting within this TextBlock, re-insert the anticursor
       var cursorPosition = cursor[L] && cursor[L].text.length;;
+      // The new Point is not the one startSelection recorded, so it needs its
+      // own ancestors map. ancestors[this.id] is the new anticursor; every
+      // higher entry is that ancestor's child, unchanged from startSelection.
       if (this.anticursorPosition === cursorPosition) {
-        cursor.anticursor = Point.copy(cursor);
+        cursor.setAnticursor(Point.copy(cursor));
       }
       else {
         if (this.anticursorPosition < cursorPosition) {
@@ -157,7 +160,7 @@ var TextBlock = P(Node, function(_, super_) {
         else {
           var newTextPc = cursor[R].splitRight(this.anticursorPosition - cursorPosition);
         }
-        cursor.anticursor = Point(this, newTextPc[L], newTextPc);
+        cursor.setAnticursor(Point(this, newTextPc[L], newTextPc));
       }
     }
   };
