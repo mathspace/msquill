@@ -153,14 +153,20 @@ var Cursor = P(Point, function(_) {
     if (gramp[L].siblingDeleted) gramp[L].siblingDeleted(cursor.options, R);
     if (gramp[R].siblingDeleted) gramp[R].siblingDeleted(cursor.options, L);
   };
-  _.startSelection = function() {
-    var anticursor = this.anticursor = Point.copy(this);
-    var ancestors = anticursor.ancestors = {}; // a map from each ancestor of
-      // the anticursor, to its child that is also an ancestor; in other words,
-      // the anticursor's ancestor chain in reverse order
-    for (var ancestor = anticursor; ancestor.parent; ancestor = ancestor.parent) {
+  // Record `point` as the anticursor and rebuild `point.ancestors`: a map from
+  // each ancestor of the anticursor to its child that is also an ancestor (the
+  // anticursor's ancestor chain in reverse order). select() uses the map to
+  // find the lowest common ancestor, so any replacement of the anticursor
+  // (not only startSelection) has to go through here.
+  _.setAnticursor = function(point) {
+    var ancestors = point.ancestors = {};
+    for (var ancestor = point; ancestor.parent; ancestor = ancestor.parent) {
       ancestors[ancestor.parent.id] = ancestor;
     }
+    this.anticursor = point;
+  };
+  _.startSelection = function() {
+    this.setAnticursor(Point.copy(this));
   };
   _.endSelection = function() {
     delete this.anticursor;
