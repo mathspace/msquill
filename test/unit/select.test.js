@@ -94,3 +94,79 @@ suite('Cursor::select()', function() {
     assert.throws(function() { cursor.select(); });
   });
 });
+
+suite('Selection::clear()', function() {
+  test('is a no-op when this.jQ is empty', function() {
+    var parent = Node();
+    var child = Node().adopt(parent, 0, 0);
+    var selection = Selection(child, child);
+
+    assert.equal(selection.jQ.length, 0);
+    assert.equal(selection.clear(), selection);
+  });
+
+  test('cursor.clearSelection() clears a selection with empty jQ and notifies', function() {
+    var parent = Node();
+    var child = Node().adopt(parent, 0, 0);
+    var cursor = Cursor();
+    var changedCount = 0;
+    cursor.selectionChanged = function() { changedCount += 1; };
+
+    Point.p.init.call(cursor, parent, 0, child);
+    cursor.startSelection();
+    Point.p.init.call(cursor, parent, child, 0);
+    assert.equal(cursor.select(), true);
+    assert.equal(cursor.selection.jQ.length, 0);
+
+    assert.equal(cursor.clearSelection(), cursor);
+    assert.equal(cursor.selection, undefined);
+    assert.equal(changedCount, 2);
+  });
+
+  test('ctrlr.seek() recovers when cursor.selection has empty jQ', function() {
+    var mq = MathQuill.MathField($('<span></span>').appendTo('#mock')[0]);
+    try {
+      mq.latex('x+y');
+      mq.select();
+      var ctrlr = mq.__controller;
+      var cursor = ctrlr.cursor;
+
+      // Simulate a selection whose wrapper span is missing/empty
+      cursor.selection.jQ = $();
+      assert.equal(cursor.selection.jQ.length, 0);
+
+      ctrlr.seek(ctrlr.root.jQ, 0, 0);
+      assert.equal(cursor.selection, undefined);
+    }
+    finally {
+      $(mq.el()).remove();
+    }
+  });
+
+  test('unwraps selection wrapper while preserving text nodes', function() {
+    var container = $('<div></div>').appendTo('#mock');
+    try {
+      var textNode = document.createTextNode('abc');
+      var span = $('<span>x</span>')[0];
+      container.append(textNode).append(span);
+
+      var parent = Node();
+      var node1 = Node().adopt(parent, 0, 0);
+      node1.jQadd(textNode);
+      var node2 = Node().adopt(parent, node1, 0);
+      node2.jQadd(span);
+
+      var selection = Selection(node1, node2);
+      assert.equal(container.children('.mq-selection').length, 1);
+
+      assert.equal(selection.clear(), selection);
+      assert.equal(container.children('.mq-selection').length, 0);
+      assert.equal(container[0].childNodes.length, 2);
+      assert.equal(container[0].childNodes[0].nodeValue, 'abc');
+      assert.equal(container[0].childNodes[1], span);
+    }
+    finally {
+      container.remove();
+    }
+  });
+});
