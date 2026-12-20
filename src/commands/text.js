@@ -52,7 +52,7 @@ var TextBlock = P(Node, function(_, super_) {
         // the latex \text{} ?  This violates the requirement that
         // the text contents are always nonempty.  Should we just
         // disown the parent node instead?
-        TextPiece(text).adopt(textBlock, 0, 0);
+        if (text) TextPiece(text).adopt(textBlock, 0, 0);
         return textBlock;
       })
     ;
@@ -119,24 +119,29 @@ var TextBlock = P(Node, function(_, super_) {
     cursor.hide();
     var textPc = fuseChildren(this);
 
-    // insert cursor at approx position in DOMTextNode
-    var avgChWidth = this.jQ.width()/this.text.length;
-    var approxPosition = Math.round((pageX - this.jQ.offset().left)/avgChWidth);
-    if (approxPosition <= 0) cursor.insAtLeftEnd(this);
-    else if (approxPosition >= textPc.text.length) cursor.insAtRightEnd(this);
-    else cursor.insLeftOf(textPc.splitRight(approxPosition));
-
-    // move towards mousedown (pageX)
-    var displ = pageX - cursor.show().offset().left; // displacement
-    var dir = displ && displ < 0 ? L : R;
-    var prevDispl = dir;
-    // displ * prevDispl > 0 iff displacement direction === previous direction
-    while (cursor[dir] && displ * prevDispl > 0) {
-      cursor[dir].moveTowards(dir, cursor);
-      prevDispl = displ;
-      displ = pageX - cursor.offset().left;
+    if (!textPc) {
+      cursor.insAtLeftEnd(this).show();
     }
-    if (dir*displ < -dir*prevDispl) cursor[-dir].moveTowards(-dir, cursor);
+    else {
+      // insert cursor at approx position in DOMTextNode
+      var avgChWidth = this.jQ.width()/this.text.length;
+      var approxPosition = Math.round((pageX - this.jQ.offset().left)/avgChWidth);
+      if (approxPosition <= 0) cursor.insAtLeftEnd(this);
+      else if (approxPosition >= textPc.text.length) cursor.insAtRightEnd(this);
+      else cursor.insLeftOf(textPc.splitRight(approxPosition));
+
+      // move towards mousedown (pageX)
+      var displ = pageX - cursor.show().offset().left; // displacement
+      var dir = displ && displ < 0 ? L : R;
+      var prevDispl = dir;
+      // displ * prevDispl > 0 iff displacement direction === previous direction
+      while (cursor[dir] && displ * prevDispl > 0) {
+        cursor[dir].moveTowards(dir, cursor);
+        prevDispl = displ;
+        displ = pageX - cursor.offset().left;
+      }
+      if (dir*displ < -dir*prevDispl) cursor[-dir].moveTowards(-dir, cursor);
+    }
 
     if (!cursor.anticursor) {
       // about to start mouse-selecting, the anticursor is gonna get put here
@@ -168,9 +173,22 @@ var TextBlock = P(Node, function(_, super_) {
   };
 
   function fuseChildren(self) {
+    if (!self.jQ[0]) return;
     self.jQ[0].normalize();
 
     var textPcDom = self.jQ[0].firstChild;
+    if (!textPcDom) {
+      self.children().disown();
+      return;
+    }
+    if (self.jQ[0].childNodes.length !== 1 || textPcDom.nodeType !== 3) {
+      return;
+    }
+    if (!textPcDom.data) {
+      self.jQ[0].removeChild(textPcDom);
+      self.children().disown();
+      return;
+    }
     var textPc = TextPiece(textPcDom.data);
     textPc.jQadd(textPcDom);
 
@@ -236,7 +254,7 @@ var TextPiece = P(Node, function(_, super_) {
   _.latex = function() { return this.text; };
 
   _.deleteTowards = function(dir, cursor) {
-    if (this.text.length > 1) {
+    if (this.text && this.text.length > 1) {
       if (dir === R) {
         this.dom.deleteData(0, 1);
         this.text = this.text.slice(1);
