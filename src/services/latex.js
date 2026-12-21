@@ -132,6 +132,7 @@ Controller.open(function(_, super_) {
     }
 
     delete cursor.selection;
+    cursor.endSelection();
     cursor.insAtRightEnd(root);
   };
   _.renderLatexText = function(latex) {
@@ -141,6 +142,7 @@ Controller.open(function(_, super_) {
     root.eachChild('postOrder', 'dispose');
     root.ends[L] = root.ends[R] = 0;
     delete cursor.selection;
+    cursor.endSelection();
     cursor.show().insAtRightEnd(root);
 
     var regex = Parser.regex;

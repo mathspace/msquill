@@ -801,6 +801,8 @@ var Cursor = P(Point, function(_) {
     if (leftEnd instanceof Point) leftEnd = leftEnd[R];
     if (rightEnd instanceof Point) rightEnd = rightEnd[L];
 
+    if (!leftEnd || !rightEnd) return false;
+
     this.hide().selection = lca.selectChildren(leftEnd, rightEnd);
     this.insDirOf(dir, this.selection.ends[dir]);
     this.selectionChanged();
@@ -2191,6 +2193,7 @@ Controller.open(function(_, super_) {
     }
 
     delete cursor.selection;
+    cursor.endSelection();
     cursor.insAtRightEnd(root);
   };
   _.renderLatexText = function(latex) {
@@ -2200,6 +2203,7 @@ Controller.open(function(_, super_) {
     root.eachChild('postOrder', 'dispose');
     root.ends[L] = root.ends[R] = 0;
     delete cursor.selection;
+    cursor.endSelection();
     cursor.show().insAtRightEnd(root);
 
     var regex = Parser.regex;
@@ -4550,7 +4554,14 @@ var Class = LatexCmds['class'] = P(MathCommand, function(_, super_) {
 var SupSub = P(MathCommand, function(_, super_) {
   _.ctrlSeq = '_{...}^{...}';
   _.createLeftOf = function(cursor) {
-    if (!cursor[L] && cursor.options.supSubsRequireOperand) return;
+    if (!cursor[L] && cursor.options.supSubsRequireOperand) {
+      if (this.replacedFragment) {
+        this.replacedFragment.adopt(cursor.parent, cursor[L], cursor[R]);
+        if (this.replacedFragment.ends[R]) cursor.insRightOf(this.replacedFragment.ends[R]);
+        cursor.selectionChanged();
+      }
+      return;
+    }
     return super_.createLeftOf.apply(this, arguments);
   };
   _.contactWeld = function(cursor) {

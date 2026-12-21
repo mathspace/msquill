@@ -93,4 +93,62 @@ suite('Cursor::select()', function() {
     Point.p.init.call(cursor, A.parent, A[L], A[R]);
     assert.throws(function() { cursor.select(); });
   });
+
+  test('stale anticursor producing half-empty or empty fragment returns false', function() {
+    var localParent = Node();
+    var c1 = Node().adopt(localParent, 0, 0);
+    var disowned = Node().adopt(localParent, c1, 0);
+    var disownedChild = Node().adopt(disowned, 0, 0);
+    disowned.disown();
+
+    // leftEnd is Point at right end of localParent (leftEnd[R] === 0),
+    // rightEnd is disowned Node (still has .parent === localParent)
+    Point.p.init.call(cursor, disowned, disownedChild, 0);
+    cursor.startSelection();
+    Point.p.init.call(cursor, localParent, c1, 0);
+    delete cursor.selection;
+    assert.equal(cursor.select(), false);
+    assert.ok(!cursor.selection);
+
+    // rightEnd is Point at left end of localParent (rightEnd[L] === 0),
+    // leftEnd is disowned Node
+    var disownedLeft = Node().adopt(localParent, 0, c1);
+    var disownedLeftChild = Node().adopt(disownedLeft, 0, 0);
+    disownedLeft.disown();
+    Point.p.init.call(cursor, localParent, 0, c1);
+    cursor.startSelection();
+    Point.p.init.call(cursor, disownedLeft, disownedLeftChild, 0);
+    delete cursor.selection;
+    assert.equal(cursor.select(), false);
+    assert.ok(!cursor.selection);
+
+    // both endpoints unwrap to falsy
+    var emptyParent = Node();
+    var staleNode = Node().adopt(emptyParent, 0, 0);
+    staleNode.disown();
+    Point.p.init.call(cursor, emptyParent, staleNode, 0);
+    cursor.startSelection();
+    Point.p.init.call(cursor, emptyParent, 0, 0);
+    delete cursor.selection;
+    assert.equal(cursor.select(), false);
+    assert.ok(!cursor.selection);
+  });
+
+  test('renderLatexMath clears anticursor so subsequent select does not throw', function() {
+    var mq = MathQuill.MathField($('<span></span>').appendTo('#mock')[0]);
+    try {
+      var ctrlr = mq.__controller;
+      mq.latex('x');
+      mq.select();
+      assert.ok(ctrlr.cursor.anticursor);
+
+      mq.latex('');
+      assert.ok(!ctrlr.cursor.anticursor);
+
+      if (!ctrlr.cursor.anticursor) ctrlr.cursor.startSelection();
+      assert.equal(ctrlr.seek(ctrlr.root.jQ, 0, 0).cursor.select(), false);
+    } finally {
+      $(mq.el()).remove();
+    }
+  });
 });
