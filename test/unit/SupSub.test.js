@@ -164,4 +164,42 @@ suite('SupSub', function() {
       assert.equal(mq.latex(), 'x_acb');
     });
   });
+
+  suite('supSubsRequireOperand with selection', function() {
+    test('typing ^ or _ with selection at left end restores selection and does not break drag-select', function() {
+      mq.config({ supSubsRequireOperand: true });
+      var ctrlr = mq.__controller;
+
+      // Full-field selection starting at left end (e.g. a fraction)
+      mq.latex('\\frac{1}{2}');
+      mq.select();
+      mq.typedText('^');
+      assert.equal(mq.latex(), '\\frac{1}{2}');
+      assert.equal($(mq.el()).find('.mq-selection').length, 0);
+      prayWellFormedPoint(ctrlr.cursor);
+
+      // Dragging from inside the fraction to the root block should not throw
+      var numEl = $(mq.el()).find('.mq-numerator');
+      ctrlr.seek(numEl, 0, 0).cursor.startSelection();
+      ctrlr.seek(ctrlr.root.jQ, 0, 0).cursor.select();
+      prayWellFormedPoint(ctrlr.cursor);
+
+      // Partial selection starting at left end
+      mq.latex('x+y');
+      mq.moveToLeftEnd().keystroke('Shift-Right');
+      mq.typedText('_');
+      assert.equal(mq.latex(), 'x+y');
+      assert.equal($(mq.el()).find('.mq-selection').length, 0);
+      prayWellFormedPoint(ctrlr.cursor);
+      mq.typedText('2');
+      assert.equal(mq.latex(), 'x2+y');
+
+      // Selection not starting at left end still creates superscript
+      mq.latex('x+y');
+      mq.moveToRightEnd().keystroke('Shift-Left');
+      mq.typedText('^');
+      assert.equal(mq.latex(), 'x+^y');
+      prayWellFormedPoint(ctrlr.cursor);
+    });
+  });
 });

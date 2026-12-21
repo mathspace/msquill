@@ -136,7 +136,14 @@ var Class = LatexCmds['class'] = P(MathCommand, function(_, super_) {
 var SupSub = P(MathCommand, function(_, super_) {
   _.ctrlSeq = '_{...}^{...}';
   _.createLeftOf = function(cursor) {
-    if (!cursor[L] && cursor.options.supSubsRequireOperand) return;
+    if (!cursor[L] && cursor.options.supSubsRequireOperand) {
+      if (this.replacedFragment) {
+        this.replacedFragment.adopt(cursor.parent, cursor[L], cursor[R]);
+        if (this.replacedFragment.ends[R]) cursor.insRightOf(this.replacedFragment.ends[R]);
+        cursor.selectionChanged();
+      }
+      return;
+    }
     return super_.createLeftOf.apply(this, arguments);
   };
   _.contactWeld = function(cursor) {
